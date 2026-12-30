@@ -393,4 +393,12 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    void shouldReturnBadRequestOnNonNumericComplaintId() throws Exception {
+        mockMvc.perform(get("/api/complaints/abc"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }
