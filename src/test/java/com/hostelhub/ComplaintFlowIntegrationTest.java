@@ -437,4 +437,9 @@ class ComplaintFlowIntegrationTest {
     void shouldReturnMethodNotAllowedOnDeletingComplaint() throws Exception {
         mockMvc.perform(delete("/api/complaints/1")).andExpect(status().isMethodNotAllowed());
     }
+
+    @Test
+    void shouldReturnNotFoundOnUnknownComplaintsSubPath() throws Exception {
+        mockMvc.perform(get("/api/complaints/1/unknown-subpath")).andExpect(status().isNotFound());
+    }
 }
