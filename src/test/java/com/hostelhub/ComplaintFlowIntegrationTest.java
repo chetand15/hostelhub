@@ -218,4 +218,34 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value("RESOLVED"))
             .andExpect(jsonPath("$.resolutionNotes").value("Replaced washer and tested pressure"));
     }
+
+    @Test
+    void shouldReturnLinkedRoomDetailsOnGetById() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-993\",\"name\":\"Room Detail Student\",\"email\":\"room.detail@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        String roomBody = mockMvc.perform(post("/api/rooms")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomNumber\":\"B-402\",\"capacity\":2}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long roomId = ((Number) com.jayway.jsonpath.JsonPath.read(roomBody, "$.id")).longValue();
+
+        String complaintBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"roomId\":" + roomId + ",\"category\":\"MAINTENANCE\",\"description\":\"Flickering tube light\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long complaintId = ((Number) com.jayway.jsonpath.JsonPath.read(complaintBody, "$.id")).longValue();
+
+        mockMvc.perform(get("/api/complaints/" + complaintId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(complaintId))
+            .andExpect(jsonPath("$.roomId").value(roomId))
+            .andExpect(jsonPath("$.roomNumber").value("B-402"));
+    }
 }
