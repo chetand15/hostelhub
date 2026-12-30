@@ -1,0 +1,68 @@
+package com.hostelhub;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class ComplaintFlowIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void shouldCreateFilterAndResolveComplaintWithRoomLink() throws Exception {
+        String studentJson = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-999\",\"name\":\"Test Student\",\"email\":\"test.complaint@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        Number studentId = JsonPath.read(studentJson, "$.id");
+
+        String roomJson = mockMvc.perform(post("/api/rooms")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomNumber\":\"T-101\",\"capacity\":2}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        Number roomId = JsonPath.read(roomJson, "$.id");
+
+        String createdJson = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"roomId\":" + roomId + ",\"category\":\"MAINTENANCE\",\"description\":\"Leaking tap\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.roomId").value(roomId))
+            .andExpect(jsonPath("$.roomNumber").value("T-101"))
+            .andExpect(jsonPath("$.status").value("OPEN"))
+            .andReturn().getResponse().getContentAsString();
+        Number complaintId = JsonPath.read(createdJson, "$.id");
+
+        mockMvc.perform(get("/api/complaints").param("status", "OPEN"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == " + complaintId + ")].roomNumber").value("T-101"));
+
+        mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESOLVED\",\"resolutionNotes\":\"Replaced washer\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RESOLVED"))
+            .andExpect(jsonPath("$.resolutionNotes").value("Replaced washer"));
+
+        mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"OPEN\",\"resolutionNotes\":\"Reopen attempt\"}"))
+            .andExpect(status().isConflict());
+    }
+}
