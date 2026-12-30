@@ -2,6 +2,7 @@ package com.hostelhub;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -430,5 +431,10 @@ class ComplaintFlowIntegrationTest {
     @Test
     void shouldReturnNotAcceptableOnUnsupportedAcceptHeader() throws Exception {
         mockMvc.perform(get("/api/complaints/1").accept(MediaType.APPLICATION_XML)).andExpect(status().isNotAcceptable());
+    }
+
+    @Test
+    void shouldReturnMethodNotAllowedOnDeletingComplaint() throws Exception {
+        mockMvc.perform(delete("/api/complaints/1")).andExpect(status().isMethodNotAllowed());
     }
 }
