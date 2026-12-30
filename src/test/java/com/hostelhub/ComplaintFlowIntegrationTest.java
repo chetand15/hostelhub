@@ -375,4 +375,14 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    void shouldReturnNotFoundOnMissingStudentId() throws Exception {
+        mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":999999,\"category\":\"MAINTENANCE\",\"description\":\"Broken chair\"}"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
