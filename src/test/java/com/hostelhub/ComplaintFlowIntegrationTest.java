@@ -458,4 +458,10 @@ class ComplaintFlowIntegrationTest {
         mockMvc.perform(get("/api/complaints/0")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
         mockMvc.perform(get("/api/complaints/-1")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    void shouldReturnNotFoundForZeroOrNegativeComplaintIdOnPatch() throws Exception {
+        mockMvc.perform(patch("/api/complaints/0/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
+        mockMvc.perform(patch("/api/complaints/-1/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
