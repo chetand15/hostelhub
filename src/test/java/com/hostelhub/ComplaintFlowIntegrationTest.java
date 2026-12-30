@@ -447,4 +447,9 @@ class ComplaintFlowIntegrationTest {
     void shouldHandleTrailingSlashOnComplaintsList() throws Exception {
         mockMvc.perform(get("/api/complaints/")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldReturnBadRequestOnUrlEncodedNonNumericComplaintId() throws Exception {
+        mockMvc.perform(get("/api/complaints/%20abc%20")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400)).andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }
