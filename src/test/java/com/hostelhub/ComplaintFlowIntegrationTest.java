@@ -189,4 +189,33 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$[?(@.id == " + resolvedId + ")].status").value("RESOLVED"))
             .andExpect(jsonPath("$[?(@.id == " + openId + ")]").isEmpty());
     }
+
+    @Test
+    void shouldPersistResolutionNotesOnGetById() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-994\",\"name\":\"Notes Student\",\"email\":\"notes.persist@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        String complaintBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"MAINTENANCE\",\"description\":\"Leaking tap\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long complaintId = ((Number) com.jayway.jsonpath.JsonPath.read(complaintBody, "$.id")).longValue();
+
+        mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESOLVED\",\"resolutionNotes\":\"Replaced washer and tested pressure\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.resolutionNotes").value("Replaced washer and tested pressure"));
+
+        mockMvc.perform(get("/api/complaints/" + complaintId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(complaintId))
+            .andExpect(jsonPath("$.status").value("RESOLVED"))
+            .andExpect(jsonPath("$.resolutionNotes").value("Replaced washer and tested pressure"));
+    }
 }
