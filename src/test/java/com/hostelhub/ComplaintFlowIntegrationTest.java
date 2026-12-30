@@ -341,4 +341,21 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.error").value("Conflict"));
     }
+
+    @Test
+    void shouldReturnBadRequestOnInvalidCategoryEnum() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-989\",\"name\":\"Invalid Enum Student\",\"email\":\"invalid.enum@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"NOT_A_VALID_CATEGORY\",\"description\":\"Broken fan\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }
