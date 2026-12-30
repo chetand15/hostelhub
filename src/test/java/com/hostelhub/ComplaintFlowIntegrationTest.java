@@ -311,4 +311,34 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.error").value("Bad Request"));
     }
+
+    @Test
+    void shouldReturnConflictWhenPatchingResolvedComplaint() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-990\",\"name\":\"Conflict Student\",\"email\":\"conflict.resolved@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        String complaintBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"MAINTENANCE\",\"description\":\"Faulty switchboard\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long complaintId = ((Number) com.jayway.jsonpath.JsonPath.read(complaintBody, "$.id")).longValue();
+
+        mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESOLVED\",\"resolutionNotes\":\"Replaced MCB\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RESOLVED"));
+
+        mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\",\"resolutionNotes\":\"Reopening attempt\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.status").value(409))
+            .andExpect(jsonPath("$.error").value("Conflict"));
+    }
 }
