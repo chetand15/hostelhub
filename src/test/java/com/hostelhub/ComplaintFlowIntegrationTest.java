@@ -65,4 +65,15 @@ class ComplaintFlowIntegrationTest {
                 .content("{\"status\":\"OPEN\",\"resolutionNotes\":\"Reopen attempt\"}"))
             .andExpect(status().isConflict());
     }
+
+    @Test
+    void shouldReturnBadRequestJsonOnInvalidCategory() throws Exception {
+        mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":1,\"category\":\"INVALID_CAT\",\"description\":\"Bad enum test\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.error").value("Bad Request"))
+            .andExpect(jsonPath("$.message").isNotEmpty());
+    }
 }
