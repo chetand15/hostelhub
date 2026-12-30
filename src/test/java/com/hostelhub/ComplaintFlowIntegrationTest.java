@@ -426,4 +426,9 @@ class ComplaintFlowIntegrationTest {
     void shouldReturnUnsupportedMediaTypeOnPatchingWithoutContentType() throws Exception {
         mockMvc.perform(patch("/api/complaints/1/status").content("{\"status\":\"IN_PROGRESS\"}")).andExpect(status().isUnsupportedMediaType());
     }
+
+    @Test
+    void shouldReturnNotAcceptableOnUnsupportedAcceptHeader() throws Exception {
+        mockMvc.perform(get("/api/complaints/1").accept(MediaType.APPLICATION_XML)).andExpect(status().isNotAcceptable());
+    }
 }
