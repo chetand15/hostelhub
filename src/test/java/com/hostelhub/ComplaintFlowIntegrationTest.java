@@ -452,4 +452,10 @@ class ComplaintFlowIntegrationTest {
     void shouldReturnBadRequestOnUrlEncodedNonNumericComplaintId() throws Exception {
         mockMvc.perform(get("/api/complaints/%20abc%20")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400)).andExpect(jsonPath("$.error").value("Bad Request"));
     }
+
+    @Test
+    void shouldReturnNotFoundForZeroOrNegativeComplaintId() throws Exception {
+        mockMvc.perform(get("/api/complaints/0")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
+        mockMvc.perform(get("/api/complaints/-1")).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)).andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
