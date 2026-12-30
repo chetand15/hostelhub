@@ -401,4 +401,9 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.error").value("Bad Request"));
     }
+
+    @Test
+    void shouldReturnBadRequestOnPatchingNonNumericComplaintId() throws Exception {
+        mockMvc.perform(patch("/api/complaints/abc/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_PROGRESS\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400)).andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }
