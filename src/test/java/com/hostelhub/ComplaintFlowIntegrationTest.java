@@ -149,4 +149,44 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.error").value("Bad Request"));
     }
+
+    @Test
+    void shouldFilterComplaintsByStatus() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-995\",\"name\":\"Filter Student\",\"email\":\"filter.status@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        String openBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"MAINTENANCE\",\"description\":\"Open complaint\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long openId = ((Number) com.jayway.jsonpath.JsonPath.read(openBody, "$.id")).longValue();
+
+        String resolvedBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"CLEANLINESS\",\"description\":\"Resolved complaint\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long resolvedId = ((Number) com.jayway.jsonpath.JsonPath.read(resolvedBody, "$.id")).longValue();
+
+        mockMvc.perform(patch("/api/complaints/" + resolvedId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESOLVED\",\"resolutionNotes\":\"Cleaned room\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RESOLVED"));
+
+        mockMvc.perform(get("/api/complaints").param("status", "OPEN"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == " + openId + ")].status").value("OPEN"))
+            .andExpect(jsonPath("$[?(@.id == " + resolvedId + ")]").isEmpty());
+
+        mockMvc.perform(get("/api/complaints").param("status", "RESOLVED"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == " + resolvedId + ")].status").value("RESOLVED"))
+            .andExpect(jsonPath("$[?(@.id == " + openId + ")]").isEmpty());
+    }
 }
