@@ -442,4 +442,9 @@ class ComplaintFlowIntegrationTest {
     void shouldReturnNotFoundOnUnknownComplaintsSubPath() throws Exception {
         mockMvc.perform(get("/api/complaints/1/unknown-subpath")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldHandleTrailingSlashOnComplaintsList() throws Exception {
+        mockMvc.perform(get("/api/complaints/")).andExpect(status().isNotFound());
+    }
 }
