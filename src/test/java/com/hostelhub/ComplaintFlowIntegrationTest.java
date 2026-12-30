@@ -248,4 +248,33 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.roomId").value(roomId))
             .andExpect(jsonPath("$.roomNumber").value("B-402"));
     }
+
+    @Test
+    void shouldAdvanceUpdatedAtAfterStatusPatch() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-992\",\"name\":\"Timestamp Student\",\"email\":\"updated.at@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        String complaintBody = mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"category\":\"MAINTENANCE\",\"description\":\"AC not cooling\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long complaintId = ((Number) com.jayway.jsonpath.JsonPath.read(complaintBody, "$.id")).longValue();
+        java.time.Instant initialUpdatedAt = java.time.Instant.parse(com.jayway.jsonpath.JsonPath.read(complaintBody, "$.updatedAt").toString());
+
+        Thread.sleep(10);
+
+        String patchedBody = mockMvc.perform(patch("/api/complaints/" + complaintId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\",\"resolutionNotes\":\"Technician assigned\"}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        java.time.Instant patchedUpdatedAt = java.time.Instant.parse(com.jayway.jsonpath.JsonPath.read(patchedBody, "$.updatedAt").toString());
+
+        org.junit.jupiter.api.Assertions.assertTrue(patchedUpdatedAt.isAfter(initialUpdatedAt));
+    }
 }

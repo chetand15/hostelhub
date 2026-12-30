@@ -58,7 +58,7 @@ public class ComplaintService {
         if (current == ComplaintStatus.RESOLVED) { throw new IllegalStateException("Cannot modify a complaint that is already " + current); }
         complaint.setStatus(request.status());
         if (request.resolutionNotes() != null) { complaint.setResolutionNotes(request.resolutionNotes().trim()); }
-        return toResponse(complaintRepository.save(complaint));
+        return toResponse(complaintRepository.saveAndFlush(complaint));
     }
 
     private ComplaintResponse toResponse(Complaint c) {
