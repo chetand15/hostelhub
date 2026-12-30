@@ -385,4 +385,12 @@ class ComplaintFlowIntegrationTest {
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    void shouldReturnNotFoundOnFetchingNonexistentComplaint() throws Exception {
+        mockMvc.perform(get("/api/complaints/999999"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
