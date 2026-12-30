@@ -277,4 +277,14 @@ class ComplaintFlowIntegrationTest {
 
         org.junit.jupiter.api.Assertions.assertTrue(patchedUpdatedAt.isAfter(initialUpdatedAt));
     }
+
+    @Test
+    void shouldReturnNotFoundOnPatchingNonexistentComplaint() throws Exception {
+        mockMvc.perform(patch("/api/complaints/999999/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\",\"resolutionNotes\":\"Missing complaint test\"}"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
