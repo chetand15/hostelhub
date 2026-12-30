@@ -105,4 +105,21 @@ class ComplaintFlowIntegrationTest {
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409));
     }
+
+    @Test
+    void shouldReturnNotFoundOnNonexistentRoomId() throws Exception {
+        String studentBody = mockMvc.perform(post("/api/students")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rollNo\":\"CS25-997\",\"name\":\"Room Check Student\",\"email\":\"room.notfound@example.com\"}"))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        long studentId = ((Number) com.jayway.jsonpath.JsonPath.read(studentBody, "$.id")).longValue();
+
+        mockMvc.perform(post("/api/complaints")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":" + studentId + ",\"roomId\":999999,\"category\":\"MAINTENANCE\",\"description\":\"Missing room test\"}"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }
